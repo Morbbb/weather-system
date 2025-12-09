@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Real-Time Weather Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+    <div class="title-wrapper">
+        <h1>🌦 Weather Station Dashboard</h1>
+        <!-- Moved summary bar here -->
+        <div class="summary-bar">
+            <div class="summary-item">
+                <h3>Temperature</h3>
+                <div id="temp_estimate">-- °C</div>
+            </div>
+            <div class="summary-item">
+                <h3>Date</h3>
+                <div id="current_date">--</div>
+            </div>
+            <div class="summary-item">
+                <h3>Time</h3>
+                <div id="current_time">--:--:--</div>
+            </div>
+            <div class="summary-item">
+                <h3>Weather</h3>
+                <div id="weather_status">--</div>
+            </div>
+        </div>
+    </div>
+    <button id="ledButton" class="led-button">LED OFF</button>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<div class="dashboard">
+    <div class="container">
+        <!-- SENSOR CARDS -->
+        <div class="card">
+            <h2>🌡️ Temperature</h2>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 120 120">
+                    <path id="temp-bg" d="M 20 100 A 50 50 0 1 1 100 100" class="bg" />
+                    <path id="temp-fill" d="M 20 100 A 50 50 0 1 1 100 100" class="temp-fill" />
+                    <defs>
+                        <linearGradient id="temp-gradient" gradientUnits="userSpaceOnUse" x1="20" y1="100" x2="100" y2="100">
+                            <stop offset="0%" stop-color="green" />
+                            <stop offset="33%" stop-color="yellow" />
+                            <stop offset="66%" stop-color="orange" />
+                            <stop offset="100%" stop-color="red" />
+                        </linearGradient>
+                    </defs>
+                    <text id="temp" x="60" y="70" text-anchor="middle" fill="white" font-size="16px" font-weight="bold">-- °C</text>
+                </svg>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>💧 Humidity</h2>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 120 120">
+                    <path id="hum-bg" d="M 20 100 A 50 50 0 1 1 100 100" class="bg" />
+                    <path id="hum-fill" d="M 20 100 A 50 50 0 1 1 100 100" class="blue-fill" />
+                    <text id="hum" x="60" y="70" text-anchor="middle" fill="white" font-size="16px" font-weight="bold">-- %</text>
+                </svg>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>⏲️ Pressure</h2>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 120 120">
+                    <path id="pres-bg" d="M 20 100 A 50 50 0 1 1 100 100" class="bg" />
+                    <path id="pres-fill" d="M 20 100 A 50 50 0 1 1 100 100" class="blue-fill" />
+                    <text id="pressure" x="60" y="70" text-anchor="middle" fill="white" font-size="16px" font-weight="bold">-- hPa</text>
+                </svg>
+            </div>
+        </div>
+
+        <div class="card light">
+            <h2>🌞 Light</h2>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 120 120">
+                    <path id="lux-bg" d="M 20 100 A 50 50 0 1 1 100 100" class="bg" />
+                    <path id="lux-fill" d="M 20 100 A 50 50 0 1 1 100 100" class="lux-fill" />
+                    <defs>
+                        <linearGradient id="lux-gradient">
+                            <stop offset="0%" stop-color="#D4A700"/>
+                            <stop offset="15%" stop-color="#FFD700"/>
+                            <stop offset="100%" stop-color="#FFEB7F"/>
+                        </linearGradient>
+                    </defs>
+                    <text id="lux" x="60" y="70" text-anchor="middle" fill="white" font-size="16px" font-weight="bold">-- lx</text>
+                </svg>
+                <small id="lux_category">--</small>
+            </div>
+        </div>
+
+        <div class="card rain">
+            <h2>🌦 Rain</h2>
+            <div class="gauge-wrapper">
+                <svg class="gauge-svg" viewBox="0 0 120 120">
+                    <path id="rain-bg" d="M 20 100 A 50 50 0 1 1 100 100" class="bg" />
+                    <path id="rain-fill" d="M 20 100 A 50 50 0 1 1 100 100" class="rain-fill" />
+                    <defs>
+                        <linearGradient id="rain-gradient">
+                            <stop offset="0%" stop-color="#85d7ff"/>
+                            <stop offset="100%" stop-color="#0077c2"/>
+                        </linearGradient>
+                    </defs>
+                    <text id="rain_percent" x="60" y="70" text-anchor="middle" fill="white" font-size="16px" font-weight="bold">-- %</text>
+                </svg>
+                <small id="rain_category">--</small>
+            </div>
+        </div>
+
+        <!-- WIND ROW -->
+        <div class="wind-row">
+            <div class="card">
+                <h2>༄༄ Wind Speed</h2>
+                <div class="gauge-wrapper">
+                    <svg class="gauge-svg" viewBox="0 0 100 100">
+                        <defs>
+                            <linearGradient id="wind-gradient" gradientUnits="userSpaceOnUse" x1="15" y1="85" x2="85" y2="85">
+                                <stop offset="0%" stop-color="#00f"/>
+                                <stop offset="100%" stop-color="#0ff"/>
+                            </linearGradient>
+                        </defs>
+                        <path id="wind-bg" d="M 15 85 A 40 40 0 1 1 85 85" class="bg" />
+                        <path id="wind-fill" d="M 15 85 A 40 40 0 1 1 85 85" class="wind-fill" />
+                    </svg>
+                    <div class="gauge-value" id="wind_speed">-- m/s</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🧭 Wind Direction</h2>
+                <div class="gauge-wrapper">
+                    <svg id="compass-svg" viewBox="0 0 100 100" width="150" height="150">
+                        <circle cx="50" cy="50" r="40" stroke="white" stroke-width="2" fill="rgba(255,255,255,0.1)" />
+                        <text x="50" y="15" text-anchor="middle" fill="white" font-size="8">N</text>
+                        <text x="85" y="55" text-anchor="middle" fill="white" font-size="8">E</text>
+                        <text x="50" y="95" text-anchor="middle" fill="white" font-size="8">S</text>
+                        <text x="15" y="55" text-anchor="middle" fill="white" font-size="8">W</text>
+                        <line id="compass-needle" x1="50" y1="50" x2="50" y2="15" stroke="red" stroke-width="2" transform="rotate(0,50,50)"/>
+                    </svg>
+                    <div class="wind-display">
+                        <span id="wind_angle">--°</span>
+                        <span id="wind_compass">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GRAPH ROW -->
+        <div class="graph-row">
+            <div class="graph-box">
+                <h2>Temperature History</h2>
+                <canvas id="tempChart"></canvas>
+            </div>
+
+            <div class="graph-box">
+                <h2>Humidity History</h2>
+                <canvas id="humChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
